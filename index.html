@@ -3647,17 +3647,32 @@ function enviarNotificacionEmailSilenciosa(nombreRemitente, emailRemitente, cuer
                 return valor;
             }
 
-            function borrarSesion() {
-                try {
-                    localStorage.removeItem(SESSION_KEY);
-                    localStorage.removeItem('portal_miembros_session_v3');
-                    localStorage.removeItem('empleos_vacantes_member_email_v2');
-                } catch (e) {}
-                try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-                try {
-                    document.cookie = `${SESSION_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
-                } catch (e) {}
-            }
+
+function borrarSesion() {
+    // Eliminar los datos de sesión del usuario.
+    try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem('portal_miembros_session_v3');
+        localStorage.removeItem('empleos_vacantes_member_email_v2');
+    } catch (e) {}
+
+    // Eliminar los datos de sesión de sessionStorage.
+    try {
+        sessionStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+
+    // Eliminar el correo y la fotografía compartidos con la cabecera de Blogger.
+    try {
+        localStorage.removeItem("portal_miembros_profile_email_v1");
+        localStorage.removeItem("portal_miembros_profile_photo_v1");
+    } catch (e) {}
+
+    // Eliminar la cookie de sesión.
+    try {
+        document.cookie = `${SESSION_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
+    } catch (e) {}
+}
+
 
             function ocultarPromoPorHoras(userEmail) {
                 const key = `${PROMO_DISMISS_KEY}_${userEmail.toLowerCase()}`;
@@ -4908,6 +4923,24 @@ const btnAccept = document.getElementById('btn-accept-promo-banner');
                 bufferRecopilacionHipersensible.contextoActual = `Sesión iniciada: ${user.nombre} ${user.apellido} (${user.usuario})`;
                 const isPremium = esUsuarioPremium(user);
                 const fotoUrl = user.fotoPerfil || generarAvatarFallback(user.nombre, user.apellido);
+                
+// Compartir la identidad y la foto del usuario con la cabecera de Blogger.
+try {
+    if (user && user.usuario) {
+        localStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            String(user.usuario).trim().toLowerCase()
+        );
+
+        localStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            String(fotoUrl || "")
+        );
+    }
+} catch (error) {
+    console.warn("No se pudo sincronizar el perfil con Blogger:", error);
+}
+
 
 const inicialesUsuario = ((user.nombre || "U").charAt(0) + (user.apellido || "").charAt(0)).toUpperCase();
                 const tieneFotoReal = user.fotoPerfil && !user.fotoPerfil.includes("ui-avatars.com");
