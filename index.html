@@ -3648,7 +3648,66 @@ function enviarNotificacionEmailSilenciosa(nombreRemitente, emailRemitente, cuer
             }
 
 
+
 function borrarSesion() {
+
+    // Avisar primero a Blogger que la sesión terminó.
+    try {
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+                {
+                    canal: "PRENOTICIA_PROFILE_SYNC",
+                    sesionActiva: false,
+                    email: "",
+                    foto: ""
+                },
+                "https://www.prenoticia.com"
+            );
+        }
+    } catch (error) {
+        console.warn("No se pudo avisar el cierre de sesión:", error);
+    }
+
+    // Eliminar las claves de sesión.
+    try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem("portal_miembros_session_v3");
+        localStorage.removeItem("empleos_vacantes_member_email_v2");
+    } catch (error) {}
+
+    try {
+        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem("portal_miembros_session_v3");
+    } catch (error) {}
+
+    // Eliminar la fotografía y el correo compartidos.
+    try {
+        localStorage.removeItem("portal_miembros_profile_email_v1");
+        localStorage.removeItem("portal_miembros_profile_photo_v1");
+
+        sessionStorage.removeItem("portal_miembros_profile_email_v1");
+        sessionStorage.removeItem("portal_miembros_profile_photo_v1");
+    } catch (error) {}
+
+    // Eliminar la cookie.
+    try {
+        document.cookie =
+            SESSION_KEY +
+            "=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax";
+    } catch (error) {}
+
+    // Actualizar también la interfaz del propio portal.
+    window.dispatchEvent(
+        new CustomEvent("prenoticia-perfil-actualizado", {
+            detail: {
+                sesionActiva: false,
+                email: "",
+                foto: ""
+            }
+        })
+    );
+}
+
     // Eliminar los datos de sesión del usuario.
     try {
         localStorage.removeItem(SESSION_KEY);
@@ -5036,7 +5095,77 @@ try {
 }
 
 
-const inicialesUsuario = ((user.nombre || "U").charAt(0) + (user.apellido || "").charAt(0)).toUpperCase();
+
+// ==========================================================
+// SINCRONIZACIÓN ÚNICA Y EXPLÍCITA CON LA CABECERA BLOGGER
+// ==========================================================
+
+try {
+    const emailPerfil = String(user.usuario || "")
+        .trim()
+        .toLowerCase();
+
+    const fotoPerfil = String(fotoUrl || "").trim();
+
+    if (!emailPerfil || !fotoPerfil) {
+        console.error("No se pudo obtener el correo o la foto del usuario.");
+    } else {
+
+        // Guardar los datos en el almacenamiento del portal.
+        localStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            emailPerfil
+        );
+
+        localStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            fotoPerfil
+        );
+
+        sessionStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            emailPerfil
+        );
+
+        sessionStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            fotoPerfil
+        );
+
+        // Comunicar al documento principal que existe
+        // un usuario autenticado y que esta es su fotografía.
+        const mensajePerfil = {
+            canal: "PRENOTICIA_PROFILE_SYNC",
+            sesionActiva: true,
+            email: emailPerfil,
+            foto: fotoPerfil
+        };
+
+        // Comunicación con Blogger cuando el portal está en iframe.
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+                mensajePerfil,
+                "https://www.prenoticia.com"
+            );
+        }
+
+        // Comunicación dentro del mismo documento.
+        window.dispatchEvent(
+            new CustomEvent("prenoticia-perfil-actualizado", {
+                detail: mensajePerfil
+            })
+        );
+
+        console.log("Perfil sincronizado con la cabecera:", emailPerfil);
+    }
+
+} catch (error) {
+    console.error(
+        "Error al comunicar el perfil con Blogger:",
+        error
+    );
+}
+
                 const tieneFotoReal = user.fotoPerfil && !user.fotoPerfil.includes("ui-avatars.com");
                 const menuToggleBtnEl = document.getElementById('menu-toggle-btn');
 
