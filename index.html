@@ -4924,6 +4924,100 @@ const btnAccept = document.getElementById('btn-accept-promo-banner');
                 const isPremium = esUsuarioPremium(user);
                 const fotoUrl = user.fotoPerfil || generarAvatarFallback(user.nombre, user.apellido);
                 
+// ==========================================================
+// SINCRONIZAR FOTO Y CORREO DEL USUARIO CON LA CABECERA
+// ==========================================================
+
+try {
+    const emailPerfil = String(user.usuario || "")
+        .trim()
+        .toLowerCase();
+
+    const fotoPerfil = String(fotoUrl || "").trim();
+
+    if (emailPerfil && fotoPerfil) {
+
+        // Guardado permanente para las páginas del mismo origen.
+        localStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            emailPerfil
+        );
+
+        localStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            fotoPerfil
+        );
+
+        // Copia de respaldo para la pestaña actual.
+        sessionStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            emailPerfil
+        );
+
+        sessionStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            fotoPerfil
+        );
+
+        // Avisar a los componentes de la misma página.
+        window.dispatchEvent(
+            new CustomEvent("prenoticia-perfil-actualizado", {
+                detail: {
+                    email: emailPerfil,
+                    foto: fotoPerfil
+                }
+            })
+        );
+
+    }
+
+} catch (error) {
+    console.error(
+        "Error al sincronizar la foto del usuario:",
+        error
+    );
+}
+
+                
+// GUARDAR LA FOTO REAL DEL USUARIO AUTENTICADO
+try {
+    const emailPerfil = String(user.usuario || "").trim().toLowerCase();
+    const fotoPerfil = String(fotoUrl || "").trim();
+
+    if (emailPerfil && fotoPerfil) {
+        localStorage.setItem("portal_miembros_profile_email_v1", emailPerfil);
+        localStorage.setItem("portal_miembros_profile_photo_v1", fotoPerfil);
+
+        // Copia adicional para recuperar los datos en esta pestaña.
+        sessionStorage.setItem("portal_miembros_profile_email_v1", emailPerfil);
+        sessionStorage.setItem("portal_miembros_profile_photo_v1", fotoPerfil);
+    }
+} catch (error) {
+    console.error("No se pudo guardar la foto de perfil:", error);
+}
+
+                
+// SINCRONIZAR LOS DATOS DEL USUARIO AUTENTICADO CON LA CABECERA DE BLOGGER
+try {
+    const emailUsuario = String(user.usuario || "").trim().toLowerCase();
+    const fotoUsuario = String(fotoUrl || "").trim();
+
+    if (emailUsuario && fotoUsuario) {
+        localStorage.setItem(
+            "portal_miembros_profile_email_v1",
+            emailUsuario
+        );
+
+        localStorage.setItem(
+            "portal_miembros_profile_photo_v1",
+            fotoUsuario
+        );
+    }
+} catch (error) {
+    console.error("Error al sincronizar el perfil con Blogger:", error);
+}
+
+                
 // Compartir la identidad y la foto del usuario con la cabecera de Blogger.
 try {
     if (user && user.usuario) {
